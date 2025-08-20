@@ -19,13 +19,18 @@ import java.util.*;
 public class FlightReader {
 
     public static void main(String[] args) {
+        List<FlightDTO> flightList = null;
         try {
-            List<FlightDTO> flightList = getFlightsFromFile("flights.json");
+            flightList = getFlightsFromFile("flights.json");
             List<FlightInfoDTO> flightInfoDTOList = getFlightInfoDetails(flightList);
             flightInfoDTOList.forEach(System.out::println);
+
+            double avg = averageFligthTime(flightList, "ANA");
+            System.out.println("Average Lufthansa flight time: " + avg + " minutes");
         } catch (IOException e) {
             e.printStackTrace();
         }
+
     }
 
     public static List<FlightDTO> getFlightsFromFile(String filename) throws IOException {
@@ -62,6 +67,18 @@ public class FlightReader {
             })
         .toList();
         return flightInfoList;
+    }
+
+    static double averageFligthTime(List<FlightDTO> fligthList, String airlineName) {
+        return fligthList.stream()
+                .filter(f -> Optional.ofNullable(f.getAirline())
+                        .map(a -> airlineName.equalsIgnoreCase(a.getName()))
+                        .orElse(false)) // Tjekker om flyselskabet matcher
+                .mapToLong(f -> Optional.ofNullable(f.getDeparture())
+                        .map(d -> Duration.between(d.getScheduled(), f.getArrival().getScheduled()).toMinutes())
+                        .orElse(0L)) // Beregner varigheden eller returnerer 0, hvis noget er null
+                .average()
+                .orElse(0); // Returnerer 0, hvis der ikke er nogen flyvninger
     }
 
 }
